@@ -214,7 +214,13 @@ class ExportDRJson
             $sites[$stockage->numero] = $site;
         }
 
-        foreach ($this->dr->getRecapProduitsStockage() as $hash => $produit) {
+        $recapProduitsStockage = $this->dr->getRecapProduitsStockage();
+
+        if (empty($recapProduitsStockage)) {
+            return [];
+        }
+
+        foreach ($recapProduitsStockage as $hash => $produit) {
             if (strpos($hash, '/cepage_RB') !== false) {
                 continue; // pas les rebêches dans les sites
             }
