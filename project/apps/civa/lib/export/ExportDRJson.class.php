@@ -12,11 +12,18 @@ class ExportDRJson
     protected $dr;
     protected $raw;
     protected $xml;
+    private $DRXml;
+    private $cache_dr_produits = [];
+    private $cache_xml_produits = [];
 
     public function __construct(DR $declaration)
     {
         $this->dr = $declaration;
-        $this->xml = (new ExportDRXml($declaration, null))->getXml();
+        $this->DRXml = new ExportDRXml($declaration, null);
+        $this->xml = $this->DRXml->getXml();
+
+        $this->cache_dr_produits = $this->dr->getProduits();
+        $this->cache_xml_produits = $this->getProduitsFromXML();
     }
 
     public function isValide()
@@ -42,7 +49,7 @@ class ExportDRJson
     public function build()
     {
         $root = $this->getRootInfos();
-        $root[self::APPORT_NODE]['produitsRecoltes'] = $this->getProduits();
+        $root[self::APPORT_NODE]['produitsRecoltes'] = array_values($this->cache_xml_produits);
         $sites = $this->getSites($root[self::APPORT_NODE]['produitsRecoltes']);
         if(count($sites)) {
             $root[self::SITE_NODE]['sites'] = $sites;
@@ -76,7 +83,12 @@ class ExportDRJson
         return $infos;
     }
 
-    public function getProduits()
+    /**
+     * Transforme les informations XML en tableau de produit
+     *
+     * @return array <string, array> Code douane en clé, informations produit en valeur
+     */
+    public function getProduitsFromXML()
     {
         $produits = [];
 
@@ -197,7 +209,7 @@ class ExportDRJson
 
         unset($produits["1B001MST"]);
 
-        return array_values($produits);
+        return $produits;
     }
 
     protected function getSites($produits)
@@ -220,9 +232,35 @@ class ExportDRJson
             return [];
         }
 
+        $hash2douane = [];
+        // méchanique pour retrouver le code douane lié à la hash
+        // le récap n'a pas le code douane, et le xml n'a pas la hash
+        foreach ($this->cache_dr_produits as $hash_dr => $produit_dr) {
+            $code_douane = $this->processCodeDouane($produit_dr['codeDouane']);
+
+            if (array_key_exists($code_douane, $this->cache_xml_produits) === false) {
+                continue;
+            }
+
+            $hash2douane[$hash_dr][] = $code_douane;
+        }
+
+        $hash2douane_has_multiple = count(array_filter($hash2douane, function ($v) {
+            return count($v) > 1;
+        })) > 0;
+
+        if ($hash2douane_has_multiple) {
+            // ne devrait pas arriver
+            throw new Exception ("Plusieurs codes douanes pour une hash");
+        }
+
         foreach ($recapProduitsStockage as $hash => $produit) {
             if (strpos($hash, '/cepage_RB') !== false) {
                 continue; // pas les rebêches dans les sites
+            }
+
+            if (strpos($hash, '/appellation_CREMANT') !== false) {
+                continue; // pas les crémants dans la boucle, plus tard pour le ratio
             }
 
             $has_volume = $produit->volume_revendique;
@@ -231,10 +269,12 @@ class ExportDRJson
                 continue;
             }
 
-            $code_produit = $this->dr->get($produit->produit_hash)->getConfig()->code_douane;
-
-            if (! $code_produit) {
-                $code_produit = $this->dr->get($produit->produit_hash)->getLieu()->code_douane;
+            $code_produit = null;
+            // obligé de faire un foreach car certaines hashs s'arretent à la mention
+            foreach ($hash2douane as $h => $cd) {
+                if (strpos($h, $hash) === 0) {
+                    $code_produit = current($cd);
+                }
             }
 
             $mention = $produit->denominationComplementaire;
@@ -252,6 +292,43 @@ class ExportDRJson
                 ];
 
                 $sites[$lieu->numero]['produits'][] = $add;
+            }
+        }
+
+        // On gère le ratio du crémant blanc / rosé
+        if (array_key_exists("/recolte/certification/genre/appellation_CREMANT/mention", $recapProduitsStockage) === true) {
+            $nb_sites = count($sites);
+            $has_cremant_blanc = array_key_exists("1B001M", $this->cache_xml_produits);
+            $has_cremant_rose  = array_key_exists("1S001M", $this->cache_xml_produits);
+
+            if ($has_cremant_blanc) {
+                $volume = number_format(
+                    $this->cache_xml_produits['1B001M']['volVinRevendicableOuCommercialisable'] / $nb_sites
+                , 2, ".", "");
+                $add = [
+                    'codeProduit' => '1B001M',
+                    'mentionValorisante' => '',
+                    'volumeObtenu' => $volume,
+                ];
+
+                foreach ($sites as &$s) {
+                    $s['produits'][] = $add;
+                }
+            }
+
+            if ($has_cremant_rose) {
+                $volume = number_format(
+                    $this->cache_xml_produits['1S001M']['volVinRevendicableOuCommercialisable'] / $nb_sites
+                , 2, ".", "");
+                $add = [
+                    'codeProduit' => '1S001M',
+                    'mentionValorisante' => '',
+                    'volumeObtenu' => $volume,
+                ];
+
+                foreach ($sites as &$s) {
+                    $s['produits'][] = $add;
+                }
             }
         }
 
@@ -310,6 +387,29 @@ class ExportDRJson
         }
 
         return $sites;
+    }
+
+    private function processCodeDouane($code)
+    {
+        if (strpos($code, "1B001M") === 0) {
+            return "1B001M";
+        }
+
+        if (strpos($code, "1S001M") === 0) {
+            return "1S001M";
+        }
+
+        if (strpos($code, "1S001S") === 0) {
+            return "1S001S ";
+        }
+
+        if (strpos($code, "1R001S") === 0) {
+            return "1R001S ";
+        }
+
+        $code = str_replace(['D1', 'D2'], ['D6', 'D7'], $code);
+
+        return $code;
     }
 
     public function addHeaders($response)
