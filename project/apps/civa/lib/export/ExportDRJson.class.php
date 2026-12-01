@@ -391,6 +391,8 @@ class ExportDRJson
 
     private function processCodeDouane($code)
     {
+        $code = (strpos($code, ',') === false) ? $code : strstr($code, ',', true);
+
         if (strpos($code, "1B001M") === 0) {
             return "1B001M";
         }
