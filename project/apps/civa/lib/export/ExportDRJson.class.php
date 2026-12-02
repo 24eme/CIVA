@@ -336,6 +336,17 @@ class ExportDRJson
             $sites[] = $site;
         }
 
+        $empty = true;
+        foreach ($sites as $site) {
+            if (empty($site['produits']) === false) {
+                $empty = false;
+            }
+        }
+
+        if ($empty) {
+            return [];
+        }
+
         return $sites;
     }
 
