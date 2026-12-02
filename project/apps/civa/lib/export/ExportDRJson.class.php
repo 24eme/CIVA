@@ -218,6 +218,8 @@ class ExportDRJson
             return $this->getSitesPre2026($produits);
         }
 
+        return $this->getSitesPre2026($produits);
+
         $sites = [];
         foreach ($this->dr->stockage as $stockage) {
             $site = [];
@@ -239,7 +241,11 @@ class ExportDRJson
             $code_douane = $this->processCodeDouane($produit_dr['codeDouane']);
 
             if (array_key_exists($code_douane, $this->cache_xml_produits) === false) {
-                continue;
+                $code_douane = $code_douane." ";
+
+                if (array_key_exists($code_douane, $this->cache_xml_produits) === false) {
+                    continue;
+                }
             }
 
             $hash2douane[$hash_dr][] = $code_douane;
@@ -343,26 +349,123 @@ class ExportDRJson
             return [];
         }
 
+        $douane2hash = $this->douane2hash();
+        $recapProduitsStockage = $this->dr->getRecapProduitsStockage();
+
         $lieuPrincipal = $etablissement->getLieuStockagePrincipal();
 
+        $sites = [];
+        foreach ($this->dr->stockage as $stockage) {
+            $site = [];
+            $site['codeSite'] = $stockage->numero;
+            $site['produits'] = [];
 
-        $site = [];
-        $site['codeSite'] = $lieuPrincipal->numero;
-        $site['produits'] = [];
+            foreach ($produits as $produit) {
+                if (
+                    !isset($produit['volVinRevendicableOuCommercialisable'])
+                    || !floatval($produit['volVinRevendicableOuCommercialisable'])
+                ) {
+                    continue;
+                }
 
-        foreach ($produits as $produit) {
-            if(!isset($produit['volVinRevendicableOuCommercialisable']) || !floatval($produit['volVinRevendicableOuCommercialisable'])) {
-                continue;
+                if (in_array($produit['codeProduit'], ['1B001M', '1S001M'])) {
+                    continue; // pas les crémants dans la boucle, plus tard pour le ratio
+                }
+
+                if (array_key_exists($produit['codeProduit'], $douane2hash) === false) {
+                    continue;
+                }
+
+                $key_produit = $produit['codeProduit'].$produit['mentionValorisante'];
+
+                if(!isset($site['produits'][$key_produit])) {
+                    $site['produits'][$key_produit] = [
+                        'codeProduit' => $produit['codeProduit'],
+                        'mentionValorisante' => $produit['mentionValorisante'],
+                        'volumeObtenu' => "0.00",
+                    ];
+                }
+
+                foreach ($stockage->getProduits() as $hash_stockage => $volume_stockage) {
+                    if (strpos(
+                        current($douane2hash[$produit['codeProduit']]),
+                        $hash_stockage
+                    ) !== false) {
+                        $site['produits'][$key_produit]['volumeObtenu'] = number_format(
+                            $site['produits'][$key_produit]['volumeObtenu'] + $volume_stockage,
+                            2, ".", ""
+                        );
+                    }
+                }
             }
-            if(!isset($site['produits'][$produit['codeProduit'].$produit['mentionValorisante']])) {
-                $site['produits'][$produit['codeProduit'].$produit['mentionValorisante']] = [
-                    'codeProduit' => $produit['codeProduit'],
-                    'mentionValorisante' => $produit['mentionValorisante'],
-                    'volumeObtenu' => 0,
-                ];
+
+            if (array_key_exists("/recolte/certification/genre/appellation_CREMANT/mention", $recapProduitsStockage) === true) {
+                $volume_cremant_total = $recapProduitsStockage["/recolte/certification/genre/appellation_CREMANT/mention"]->volume_revendique;
+                $has_cremant_blanc = array_key_exists("1B001M", $this->cache_xml_produits);
+                $has_cremant_rose  = array_key_exists("1S001M", $this->cache_xml_produits);
+
+                if ($stockage->isPrincipale()) {
+                    $stockage_produits = (array) $stockage->getProduits();
+                } elseif ($stockage->exist('produits')) {
+                    $stockage_produits = $stockage->_get('produits')->toArray(true, false);
+                } else {
+                    $stockage_produits = [];
+                }
+
+                // On gère le ratio du crémant blanc / rosé
+                if (array_key_exists("/recolte/certification/genre/appellation_CREMANT/mention", $stockage_produits) === true) {
+                    if ($has_cremant_blanc) {
+                        $volume_stockage = $stockage_produits['/recolte/certification/genre/appellation_CREMANT/mention'];
+                        $volume_total_blanc = $this->cache_xml_produits['1B001M']['volVinRevendicableOuCommercialisable'];
+                        $ratio = $volume_total_blanc * 100 / $volume_cremant_total;
+
+                        $volume = number_format(
+                            $volume_stockage * $ratio / 100
+                        , 2, ".", "");
+                        $add = [
+                            'codeProduit' => '1B001M',
+                            'mentionValorisante' => '',
+                            'volumeObtenu' => $volume,
+                        ];
+
+                        $site['produits']['1B001M'] = $add;
+                    }
+
+                    if ($has_cremant_rose) {
+                        $volume_stockage = $stockage_produits['/recolte/certification/genre/appellation_CREMANT/mention'];
+                        $volume_total_rose = $this->cache_xml_produits['1S001M']['volVinRevendicableOuCommercialisable'];
+                        $ratio = $volume_total_rose * 100 / $volume_cremant_total;
+
+                        $volume = number_format(
+                            $volume_stockage * $ratio / 100
+                        , 2, ".", "");
+                        $add = [
+                            'codeProduit' => '1S001M',
+                            'mentionValorisante' => '',
+                            'volumeObtenu' => $volume,
+                        ];
+
+                        $site['produits']['1S001M'] = $add;
+                    }
+                } else {
+                    $site['produits']['1B001M'] = [
+                        'codeProduit' => '1B001M',
+                        'mentionValorisante' => '',
+                        'volumeObtenu' => "0.00",
+                    ];
+                    $site['produits']['1S001M'] = [
+                        'codeProduit' => '1S001M',
+                        'mentionValorisante' => '',
+                        'volumeObtenu' => "0.00",
+                    ];
+                }
             }
-            $site['produits'][$produit['codeProduit'].$produit['mentionValorisante']]['volumeObtenu'] += floatval($produit['volVinRevendicableOuCommercialisable']);
+
+            $site['produits'] = array_values($site['produits']);
+            $sites[] = $site;
         }
+
+        return $sites;
 
         $site['produits'] = array_values($site['produits']);
         foreach($site['produits'] as $key => $produit) {
@@ -387,6 +490,28 @@ class ExportDRJson
         }
 
         return $sites;
+    }
+
+    private function douane2hash()
+    {
+        $douane2hash = [];
+        // mécanique pour retrouver le code douane lié à la hash
+        // le récap n'a pas le code douane, et le xml n'a pas la hash
+        foreach ($this->cache_dr_produits as $hash_dr => $produit_dr) {
+            $code_douane = $this->processCodeDouane($produit_dr['codeDouane']);
+
+            if (array_key_exists($code_douane, $this->cache_xml_produits) === false) {
+                $code_douane = $code_douane." ";
+
+                if (array_key_exists($code_douane, $this->cache_xml_produits) === false) {
+                    continue;
+                }
+            }
+
+            $douane2hash[$code_douane][] = $hash_dr;
+        }
+
+        return $douane2hash;
     }
 
     private function processCodeDouane($code)
