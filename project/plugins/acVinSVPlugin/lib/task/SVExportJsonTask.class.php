@@ -14,6 +14,7 @@ class SVExportJsonTask extends sfBaseTask
             new sfCommandOption('application', null, sfCommandOption::PARAMETER_REQUIRED, 'The application name', 'civa'),
             new sfCommandOption('env', null, sfCommandOption::PARAMETER_REQUIRED, 'The environment', 'prod'),
             new sfCommandOption('connection', null, sfCommandOption::PARAMETER_REQUIRED, 'The connection name', 'default'),
+            new sfCommandOption('verbose', null, sfCommandOption::PARAMETER_OPTIONAL, 'Verbose output', false),
         ]);
 
         $this->namespace        = 'sv';
@@ -80,6 +81,9 @@ EOF;
             }
 
             $export = new $class($sv);
+            if (isset($options['verbose']) && $options['verbose'] && method_exists($export, 'setVerbose')) {
+                $export->setVerbose((bool) $options['verbose']);
+            }
             $export->build();
 
             $exportRaw = $export->export();

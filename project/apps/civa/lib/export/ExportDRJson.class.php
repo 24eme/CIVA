@@ -15,6 +15,7 @@ class ExportDRJson
     private $DRXml;
     private $cache_dr_produits = [];
     private $cache_xml_produits = [];
+    private $verbose = false;
 
     public function __construct(DR $declaration)
     {
@@ -243,6 +244,10 @@ class ExportDRJson
                     continue; // pas les crémants dans la boucle, plus tard pour le ratio
                 }
 
+                $this->echoDebug($produit['codeProduit'].": ");
+                $this->echoDebug(array_key_exists($produit['codeProduit'], $douane2hash) ? "existe" : "existe pas");
+                $this->echoDebug(PHP_EOL);
+
                 if (array_key_exists($produit['codeProduit'], $douane2hash) === false) {
                     continue;
                 }
@@ -358,13 +363,20 @@ class ExportDRJson
         foreach ($this->cache_dr_produits as $hash_dr => $produit_dr) {
             $code_douane = $this->processCodeDouane($produit_dr['codeDouane']);
 
+            $this->echoDebug($hash_dr.": [".$produit_dr['codeDouane']."] -> transformé : [".$code_douane."] -> ");
+
             if (array_key_exists($code_douane, $this->cache_xml_produits) === false) {
+                $this->echoDebug("Code douane [$code_douane] introuvable dans le XML -> ");
+
                 $code_douane = $code_douane." ";
 
                 if (array_key_exists($code_douane, $this->cache_xml_produits) === false) {
+                    $this->echoDebug("Code douane [$code_douane] introuvable dans le XML".PHP_EOL);
                     continue;
                 }
             }
+
+            $this->echoDebug("trouvé [$code_douane]".PHP_EOL);
 
             $douane2hash[$code_douane][] = $hash_dr;
         }
@@ -409,5 +421,17 @@ class ExportDRJson
         $response->setHttpHeader('Pragma', '');
         $response->setHttpHeader('Cache-Control', 'public');
         $response->setHttpHeader('Expires', '0');
+    }
+
+    public function setVerbose($isVerbose)
+    {
+        $this->verbose = $isVerbose;
+    }
+
+    private function echoDebug($message)
+    {
+        if ($this->verbose) {
+            echo $message;
+        }
     }
 }
