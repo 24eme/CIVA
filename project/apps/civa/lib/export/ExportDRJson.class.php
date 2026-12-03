@@ -163,49 +163,32 @@ class ExportDRJson
             if (
                 isset($xmlCol['colonneAss'])
                 && isset($produit["conserveCaveParticuliereExploitant"])
-                && $xmlCol['colonneAss']['exploitant']['L5'] > 0
             ) {
-                $produitAssocie = [
-                    "typeAssociation" => "REB",
-                    "codeProduitAssocie" => $xmlCol['colonneAss']['L1'],
-                    "recolteTotaleProdAssocie" => number_format(round($xmlCol['colonneAss']['exploitant']['L5'], 2), 2, ".", ""),
-                    "conserveCavePartExploitProdAssocie" => number_format(round($xmlCol['colonneAss']['exploitant']['L9'], 2), 2, ".", ""),
-                    "volEnVinificationProdAssocie" => number_format(round($xmlCol['colonneAss']['exploitant']['L10'], 2), 2, ".", ""),
-                    "volVinRevendicOuCommerciaProdAssocie" => number_format(round($xmlCol['colonneAss']['exploitant']['L14'], 2), 2, ".", ""),
-                ];
 
-                /*foreach($xmlCol['colonneAss']["exploitant"] as $xmlColAssLigneKey => $xmlColAssLigneValue) {
-                    if(preg_match("/^L8_/", $xmlColAssLigneKey)) {
-                        $vente = [
-                            "numeroEvvCaveCoop" => $xmlColAssLigneValue["numCvi"]."",
-                            "volObtenuApportRaisins" => number_format($xmlColAssLigneValue["volume"], 2, ".", ""),
+                foreach ($xmlCol['colonneAss'] as $colonneAssociee) {
+                    if ($colonneAssociee['exploitant']['L5'] > 0) {
+                        $produitAssocie = [
+                            "typeAssociation" => "REB",
+                            "codeProduitAssocie" => $colonneAssociee['L1'],
+                            "recolteTotaleProdAssocie" => number_format(round($colonneAssociee['exploitant']['L5'], 2), 2, ".", ""),
+                            "conserveCavePartExploitProdAssocie" => number_format(round($colonneAssociee['exploitant']['L9'], 2), 2, ".", ""),
+                            "volEnVinificationProdAssocie" => number_format(round($colonneAssociee['exploitant']['L10'], 2), 2, ".", ""),
+                            "volVinRevendicOuCommerciaProdAssocie" => number_format(round($colonneAssociee['exploitant']['L14'], 2), 2, ".", ""),
                         ];
-                        $produitAssocie["destinationApportsCaveCoopProdAssocie"][] = $vente;
-                    }
-                    }*/
 
-                $produit["produitsAssocies"][] = $produitAssocie;
+                        $produit["produitsAssocies"][$colonneAssociee['L1']] = $produitAssocie;
+                    }
+                }
             }
 
             $produits[$produit["codeProduit"]] = $produit;
         }
 
         if(array_key_exists("1S001M", $produits) && array_key_exists("produitsAssocies", $produits["1B001MST"])) {
-            $ratio = $produits["1S001M"]["conserveCaveParticuliereExploitant"] / $produits["1B001MST"]["conserveCaveParticuliereExploitant"];
-            $produits["1S001M"]["produitsAssocies"] = $produits["1B001MST"]["produitsAssocies"];
-            $produits["1S001M"]["produitsAssocies"][0]["codeProduitAssocie"] = "4S999B";
-            foreach($produits["1S001M"]["produitsAssocies"][0] as $key => $value) {
-                if(!is_numeric($value)) {
-                    continue;
-                }
-                $produits["1S001M"]["produitsAssocies"][0][$key] = round($produits["1S001M"]["produitsAssocies"][0][$key] * $ratio, 2);
-                $produits["1B001MST"]["produitsAssocies"][0][$key] -= $produits["1S001M"]["produitsAssocies"][0][$key];
-                $produits["1S001M"]["produitsAssocies"][0][$key] = number_format($produits["1S001M"]["produitsAssocies"][0][$key], 2, ".", "");
-                $produits["1B001MST"]["produitsAssocies"][0][$key] = number_format($produits["1B001MST"]["produitsAssocies"][0][$key], 2, ".", "");
-            }
+            $produits["1S001M"]["produitsAssocies"][] = $produits["1B001MST"]["produitsAssocies"]["4S999B"];
         }
         if(array_key_exists("1B001M", $produits) && array_key_exists("produitsAssocies", $produits["1B001MST"])) {
-            $produits["1B001M"]["produitsAssocies"] = $produits["1B001MST"]["produitsAssocies"];
+            $produits["1B001M"]["produitsAssocies"][] = $produits["1B001MST"]["produitsAssocies"]["4B999B"];
         }
 
         unset($produits["1B001MST"]);

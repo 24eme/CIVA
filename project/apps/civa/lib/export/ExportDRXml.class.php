@@ -425,7 +425,7 @@ class ExportDRXml {
 
                                         if (preg_match('/cepage_RB/', $cepage->getKey()) && $appellation->getKey() == 'appellation_CREMANT') {
                                             unset($col['L3'], $col['L4'], $col['mentionVal']);
-                                            $colass = $col;
+                                            $colass[] = $col;
                                             continue;
                                         }
 
