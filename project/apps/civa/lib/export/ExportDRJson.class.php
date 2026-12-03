@@ -392,6 +392,10 @@ class ExportDRJson
             return "1R001S ";
         }
 
+        if ($code === "1B070S") {
+            return "1B070S09";
+        }
+
         $code = str_replace(['D1', 'D2'], ['D6', 'D7'], $code);
 
         return $code;
