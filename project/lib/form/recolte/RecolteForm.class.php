@@ -139,7 +139,7 @@ class RecolteForm extends acCouchdbObjectForm {
     protected function updateAcheteurs($value_name, $values, $object, $with_add_acheteurs = false) {
         if (isset($values[$value_name])) {
             foreach ($values[$value_name]as $cvi => $value) {
-                if ($value['quantite_vendue'] > 0) {
+                if ($value['quantite_vendue'] > 0 || (preg_match('/cepage_RB/', $this->getObject()->getHash()) && $value_name == self::FORM_NAME_COOPERATIVES)) {
                     $acheteur = $object->add();
                     $acheteur->cvi = $cvi;
                     $acheteur->quantite_vendue = $value['quantite_vendue'];
