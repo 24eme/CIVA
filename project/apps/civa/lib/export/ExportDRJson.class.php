@@ -185,10 +185,14 @@ class ExportDRJson
         }
 
         if(array_key_exists("1S001M", $produits) && array_key_exists("produitsAssocies", $produits["1B001MST"])) {
-            $produits["1S001M"]["produitsAssocies"][] = $produits["1B001MST"]["produitsAssocies"]["4S999B"];
+            if (array_key_exists("4S999B", $produits["1B001MST"]["produitsAssocies"])) {
+                $produits["1S001M"]["produitsAssocies"][] = $produits["1B001MST"]["produitsAssocies"]["4S999B"];
+            }
         }
         if(array_key_exists("1B001M", $produits) && array_key_exists("produitsAssocies", $produits["1B001MST"])) {
-            $produits["1B001M"]["produitsAssocies"][] = $produits["1B001MST"]["produitsAssocies"]["4B999B"];
+            if (array_key_exists("4B999B", $produits["1B001MST"]["produitsAssocies"])) {
+                $produits["1B001M"]["produitsAssocies"][] = $produits["1B001MST"]["produitsAssocies"]["4B999B"];
+            }
         }
 
         unset($produits["1B001MST"]);
