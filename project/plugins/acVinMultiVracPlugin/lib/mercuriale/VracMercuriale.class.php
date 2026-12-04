@@ -809,7 +809,19 @@ class VracMercuriale
 			     $result[$ordre.$cep][self::OUT_MIN] = ($result[$ordre.$cep][self::OUT_MIN] < $min)? $result[$ordre.$cep][self::OUT_MIN] : number_format($min, 2, '.', '');
 			     $result[$ordre.$cep][self::OUT_MAX] = ($result[$ordre.$cep][self::OUT_MAX] > $max)? $result[$ordre.$cep][self::OUT_MAX] : number_format($max, 2, '.', '');
 			} else {
-			    $result[$ordre.$cep] = array(self::OUT_CP_CODE => $cep, self::OUT_CP_LIBELLE => $this->getCepageLibelle($cep), self::OUT_NB => $nb, self::OUT_CONTRAT => count($contrats), self::OUT_VOL => number_format($volume, 2, '.', ''), self::OUT_PRIX => number_format($prix/$volume, 2, '.', ''), self::OUT_MIN => number_format($min, 2, '.', ''), self::OUT_MAX => number_format($max, 2, '.', ''));
+                $result[$ordre.$cep] = [
+                    self::OUT_CP_CODE => $cep,
+                    self::OUT_CP_LIBELLE => $this->getCepageLibelle($cep),
+                    self::OUT_NB => $nb,
+                    self::OUT_CONTRAT => count($contrats),
+                    self::OUT_VOL => number_format($volume, 2, '.', ''),
+                    self::OUT_PRIX => number_format(
+                        $volume ? ($prix/$volume) : 0,
+                        2, '.', ''
+                    ),
+                    self::OUT_MIN => number_format($min, 2, '.', ''),
+                    self::OUT_MAX => number_format($max, 2, '.', '')
+                ];
 			}
 		}
 		if ($bio === 1) {
