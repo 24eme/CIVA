@@ -267,6 +267,9 @@ class ExportDRJson
                 $has_cremant_blanc = array_key_exists("1B001M", $this->cache_xml_produits);
                 $has_cremant_rose  = array_key_exists("1S001M", $this->cache_xml_produits);
 
+                $this->echoDebug("Crémant blanc: " . var_export($has_cremant_blanc, true) . PHP_EOL);
+                $this->echoDebug("Crémant rosé: " . var_export($has_cremant_rose, true) . PHP_EOL);
+
                 if ($stockage->isPrincipale()) {
                     $stockage_produits = (array) $stockage->getProduits();
                 } elseif ($stockage->exist('produits')) {
@@ -274,6 +277,11 @@ class ExportDRJson
                 } else {
                     $stockage_produits = [];
                 }
+
+                $this->echoDebug(sprintf("À du crémant dans le lieu de stockage %s: %s",
+                    $stockage->numero,
+                    var_export(array_key_exists("/recolte/certification/genre/appellation_CREMANT/mention", $stockage_produits), true)
+                ) . PHP_EOL);
 
                 // On gère le ratio du crémant blanc / rosé
                 if (array_key_exists("/recolte/certification/genre/appellation_CREMANT/mention", $stockage_produits) === true) {
@@ -311,16 +319,20 @@ class ExportDRJson
                         $site['produits']['1S001M'] = $add;
                     }
                 } else {
-                    $site['produits']['1B001M'] = [
-                        'codeProduit' => '1B001M',
-                        'mentionValorisante' => '',
-                        'volumeObtenu' => "0.00",
-                    ];
-                    $site['produits']['1S001M'] = [
-                        'codeProduit' => '1S001M',
-                        'mentionValorisante' => '',
-                        'volumeObtenu' => "0.00",
-                    ];
+                    if ($has_cremant_blanc) {
+                        $site['produits']['1B001M'] = [
+                            'codeProduit' => '1B001M',
+                            'mentionValorisante' => '',
+                            'volumeObtenu' => "0.00",
+                        ];
+                    }
+                    if ($has_cremant_rose) {
+                        $site['produits']['1S001M'] = [
+                            'codeProduit' => '1S001M',
+                            'mentionValorisante' => '',
+                            'volumeObtenu' => "0.00",
+                        ];
+                    }
                 }
             }
 
