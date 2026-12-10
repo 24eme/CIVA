@@ -513,7 +513,7 @@ class ExportDRXml {
                             }
                         }
 
-                        if (!in_array($appellation->getKey(), array('appellation_GRDCRU', 'appellation_LIEUDIT', 'appellation_VINTABLE')) && ($mention->getKey() == 'mention') && $this->destinataire == self::DEST_DOUANE && $total) {
+                        if (!in_array($appellation->getKey(), array('appellation_GRDCRU', 'appellation_COMMUNALE', 'appellation_LIEUDIT', 'appellation_VINTABLE')) && ($mention->getKey() == 'mention') && $this->destinataire == self::DEST_DOUANE && $total) {
                             if(array_key_exists('mentionVal', $total) && !$total['mentionVal']) {
                                 unset($total['mentionVal']);
                             }
