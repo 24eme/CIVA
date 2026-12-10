@@ -15,6 +15,7 @@ class ExportDRJson
     private $DRXml;
     private $cache_dr_produits = [];
     private $cache_xml_produits = [];
+    private $verbose = false;
 
     public function __construct(DR $declaration)
     {
@@ -162,49 +163,36 @@ class ExportDRJson
             if (
                 isset($xmlCol['colonneAss'])
                 && isset($produit["conserveCaveParticuliereExploitant"])
-                && $xmlCol['colonneAss']['exploitant']['L5'] > 0
             ) {
-                $produitAssocie = [
-                    "typeAssociation" => "REB",
-                    "codeProduitAssocie" => $xmlCol['colonneAss']['L1'],
-                    "recolteTotaleProdAssocie" => number_format(round($xmlCol['colonneAss']['exploitant']['L5'], 2), 2, ".", ""),
-                    "conserveCavePartExploitProdAssocie" => number_format(round($xmlCol['colonneAss']['exploitant']['L9'], 2), 2, ".", ""),
-                    "volEnVinificationProdAssocie" => number_format(round($xmlCol['colonneAss']['exploitant']['L10'], 2), 2, ".", ""),
-                    "volVinRevendicOuCommerciaProdAssocie" => number_format(round($xmlCol['colonneAss']['exploitant']['L14'], 2), 2, ".", ""),
-                ];
 
-                /*foreach($xmlCol['colonneAss']["exploitant"] as $xmlColAssLigneKey => $xmlColAssLigneValue) {
-                    if(preg_match("/^L8_/", $xmlColAssLigneKey)) {
-                        $vente = [
-                            "numeroEvvCaveCoop" => $xmlColAssLigneValue["numCvi"]."",
-                            "volObtenuApportRaisins" => number_format($xmlColAssLigneValue["volume"], 2, ".", ""),
+                foreach ($xmlCol['colonneAss'] as $colonneAssociee) {
+                    if ($colonneAssociee['exploitant']['L5'] > 0) {
+                        $produitAssocie = [
+                            "typeAssociation" => "REB",
+                            "codeProduitAssocie" => $colonneAssociee['L1'],
+                            "recolteTotaleProdAssocie" => number_format(round($colonneAssociee['exploitant']['L5'], 2), 2, ".", ""),
+                            "conserveCavePartExploitProdAssocie" => number_format(round($colonneAssociee['exploitant']['L9'], 2), 2, ".", ""),
+                            "volEnVinificationProdAssocie" => number_format(round($colonneAssociee['exploitant']['L10'], 2), 2, ".", ""),
+                            "volVinRevendicOuCommerciaProdAssocie" => number_format(round($colonneAssociee['exploitant']['L14'], 2), 2, ".", ""),
                         ];
-                        $produitAssocie["destinationApportsCaveCoopProdAssocie"][] = $vente;
-                    }
-                    }*/
 
-                $produit["produitsAssocies"][] = $produitAssocie;
+                        $produit["produitsAssocies"][$colonneAssociee['L1']] = $produitAssocie;
+                    }
+                }
             }
 
             $produits[$produit["codeProduit"]] = $produit;
         }
 
         if(array_key_exists("1S001M", $produits) && array_key_exists("produitsAssocies", $produits["1B001MST"])) {
-            $ratio = $produits["1S001M"]["conserveCaveParticuliereExploitant"] / $produits["1B001MST"]["conserveCaveParticuliereExploitant"];
-            $produits["1S001M"]["produitsAssocies"] = $produits["1B001MST"]["produitsAssocies"];
-            $produits["1S001M"]["produitsAssocies"][0]["codeProduitAssocie"] = "4S999B";
-            foreach($produits["1S001M"]["produitsAssocies"][0] as $key => $value) {
-                if(!is_numeric($value)) {
-                    continue;
-                }
-                $produits["1S001M"]["produitsAssocies"][0][$key] = round($produits["1S001M"]["produitsAssocies"][0][$key] * $ratio, 2);
-                $produits["1B001MST"]["produitsAssocies"][0][$key] -= $produits["1S001M"]["produitsAssocies"][0][$key];
-                $produits["1S001M"]["produitsAssocies"][0][$key] = number_format($produits["1S001M"]["produitsAssocies"][0][$key], 2, ".", "");
-                $produits["1B001MST"]["produitsAssocies"][0][$key] = number_format($produits["1B001MST"]["produitsAssocies"][0][$key], 2, ".", "");
+            if (array_key_exists("4S999B", $produits["1B001MST"]["produitsAssocies"])) {
+                $produits["1S001M"]["produitsAssocies"][] = $produits["1B001MST"]["produitsAssocies"]["4S999B"];
             }
         }
         if(array_key_exists("1B001M", $produits) && array_key_exists("produitsAssocies", $produits["1B001MST"])) {
-            $produits["1B001M"]["produitsAssocies"] = $produits["1B001MST"]["produitsAssocies"];
+            if (array_key_exists("4B999B", $produits["1B001MST"]["produitsAssocies"])) {
+                $produits["1B001M"]["produitsAssocies"][] = $produits["1B001MST"]["produitsAssocies"]["4B999B"];
+            }
         }
 
         unset($produits["1B001MST"]);
@@ -243,6 +231,10 @@ class ExportDRJson
                     continue; // pas les crémants dans la boucle, plus tard pour le ratio
                 }
 
+                $this->echoDebug($produit['codeProduit'].": ");
+                $this->echoDebug(array_key_exists($produit['codeProduit'], $douane2hash) ? "existe" : "existe pas");
+                $this->echoDebug(PHP_EOL);
+
                 if (array_key_exists($produit['codeProduit'], $douane2hash) === false) {
                     continue;
                 }
@@ -275,6 +267,9 @@ class ExportDRJson
                 $has_cremant_blanc = array_key_exists("1B001M", $this->cache_xml_produits);
                 $has_cremant_rose  = array_key_exists("1S001M", $this->cache_xml_produits);
 
+                $this->echoDebug("Crémant blanc: " . var_export($has_cremant_blanc, true) . PHP_EOL);
+                $this->echoDebug("Crémant rosé: " . var_export($has_cremant_rose, true) . PHP_EOL);
+
                 if ($stockage->isPrincipale()) {
                     $stockage_produits = (array) $stockage->getProduits();
                 } elseif ($stockage->exist('produits')) {
@@ -282,6 +277,11 @@ class ExportDRJson
                 } else {
                     $stockage_produits = [];
                 }
+
+                $this->echoDebug(sprintf("À du crémant dans le lieu de stockage %s: %s",
+                    $stockage->numero,
+                    var_export(array_key_exists("/recolte/certification/genre/appellation_CREMANT/mention", $stockage_produits), true)
+                ) . PHP_EOL);
 
                 // On gère le ratio du crémant blanc / rosé
                 if (array_key_exists("/recolte/certification/genre/appellation_CREMANT/mention", $stockage_produits) === true) {
@@ -319,16 +319,20 @@ class ExportDRJson
                         $site['produits']['1S001M'] = $add;
                     }
                 } else {
-                    $site['produits']['1B001M'] = [
-                        'codeProduit' => '1B001M',
-                        'mentionValorisante' => '',
-                        'volumeObtenu' => "0.00",
-                    ];
-                    $site['produits']['1S001M'] = [
-                        'codeProduit' => '1S001M',
-                        'mentionValorisante' => '',
-                        'volumeObtenu' => "0.00",
-                    ];
+                    if ($has_cremant_blanc) {
+                        $site['produits']['1B001M'] = [
+                            'codeProduit' => '1B001M',
+                            'mentionValorisante' => '',
+                            'volumeObtenu' => "0.00",
+                        ];
+                    }
+                    if ($has_cremant_rose) {
+                        $site['produits']['1S001M'] = [
+                            'codeProduit' => '1S001M',
+                            'mentionValorisante' => '',
+                            'volumeObtenu' => "0.00",
+                        ];
+                    }
                 }
             }
 
@@ -358,13 +362,20 @@ class ExportDRJson
         foreach ($this->cache_dr_produits as $hash_dr => $produit_dr) {
             $code_douane = $this->processCodeDouane($produit_dr['codeDouane']);
 
+            $this->echoDebug($hash_dr.": [".$produit_dr['codeDouane']."] -> transformé : [".$code_douane."] -> ");
+
             if (array_key_exists($code_douane, $this->cache_xml_produits) === false) {
+                $this->echoDebug("Code douane [$code_douane] introuvable dans le XML -> ");
+
                 $code_douane = $code_douane." ";
 
                 if (array_key_exists($code_douane, $this->cache_xml_produits) === false) {
+                    $this->echoDebug("Code douane [$code_douane] introuvable dans le XML".PHP_EOL);
                     continue;
                 }
             }
+
+            $this->echoDebug("trouvé [$code_douane]".PHP_EOL);
 
             $douane2hash[$code_douane][] = $hash_dr;
         }
@@ -392,6 +403,10 @@ class ExportDRJson
             return "1R001S ";
         }
 
+        if ($code === "1B070S") {
+            return "1B070S09";
+        }
+
         $code = str_replace(['D1', 'D2'], ['D6', 'D7'], $code);
 
         return $code;
@@ -405,5 +420,17 @@ class ExportDRJson
         $response->setHttpHeader('Pragma', '');
         $response->setHttpHeader('Cache-Control', 'public');
         $response->setHttpHeader('Expires', '0');
+    }
+
+    public function setVerbose($isVerbose)
+    {
+        $this->verbose = $isVerbose;
+    }
+
+    private function echoDebug($message)
+    {
+        if ($this->verbose) {
+            echo $message;
+        }
     }
 }
