@@ -118,7 +118,7 @@ class ExportDRCsv extends ExportCsv {
                     foreach($lieu->getCouleurs() as $couleur) {
                         foreach ($couleur->getCepages() as $cepage) {
                             foreach ($cepage->getDetail() as $detail) {
-                                if($detail->cave_particuliere > 0) {
+                                if($detail->cave_particuliere > 0 || preg_match('/cepage_RB/', $detail->getHash())) {
                                     $this->addDetailTotal($detail);
                                 }
                                 foreach ($detail->filter('negoces|cooperatives|mouts') as $acheteurs) {
