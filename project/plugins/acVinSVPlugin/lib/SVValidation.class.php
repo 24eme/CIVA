@@ -9,7 +9,7 @@ class SVValidation extends DocumentValidation
         $this->addControle('erreur', 'volume_extrait', "Le volume revendiqué total n'est pas égal au volume extrait déclaré");
         $this->addControle('erreur', 'stockage_repartition', "Trop de volume déclaré dans le lieu de stockage");
         $this->addControle('erreur', 'rebeches_cremant_manquant', "Vous avez déclaré des rebêches alors que vous ne produisez pas de Crémant");
-        $this->addControle('erreur', 'cremant_rebeches_manquant', "Vous n'avez pas déclaré de rebêches alors que vous produisez du Crémant");
+        $this->addControle('vigilance', 'cremant_rebeches_manquant', "Vous n'avez pas déclaré de rebêches alors que vous produisez du Crémant");
         $this->addControle('erreur', 'superficie_mouts_incoherent', "La superficie des mouts doit être supérieure à zéro");
         $this->addControle('vigilance', 'lies_vides', "Vous n'avez pas déclaré de lies et bourbes");
         $this->addControle('vigilance', 'rendement_depasse', "Le rendement maximum est dépassé");
@@ -89,7 +89,7 @@ class SVValidation extends DocumentValidation
 
         // si on n'a pas de rebeches mais du crémant
         if ($this->document->hasVolumeCremantInProduits() && !$this->document->rebeches) {
-           $this->addPoint('erreur', 'cremant_rebeches_manquant', 'Saisir les rebêches', $this->generateUrl('sv_autres', $this->document));
+           $this->addPoint('vigilance', 'cremant_rebeches_manquant', 'Saisir les rebêches', $this->generateUrl('sv_autres', $this->document));
         }
 
         foreach($recapProduits as $recapProduit) {
