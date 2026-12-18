@@ -670,7 +670,7 @@ abstract class _DRRecolteNoeud extends acCouchdbDocumentTree {
             return 0;
         }
 
-        if(!$this->getTotalDontVciVendusByType($type)) {
+        if(!$this->getNoeudRecapitulatif()->getTotalDontVciRecapitulatifVente($type)) {
             return 0;
         }
 
