@@ -202,16 +202,8 @@ class ExportDRJson
 
     protected function getSites($produits)
     {
-        $etablissement = $this->dr->getEtablissementObject();
-        if(count($etablissement->getLieuxStockage()) < 2) {
-
-            return [];
-        }
-
         $douane2hash = $this->douane2hash();
         $recapProduitsStockage = $this->dr->getRecapProduitsStockage();
-
-        $lieuPrincipal = $etablissement->getLieuStockagePrincipal();
 
         $sites = [];
         foreach ($this->dr->stockage as $stockage) {
