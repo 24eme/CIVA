@@ -751,6 +751,10 @@ abstract class _DRRecolteNoeud extends acCouchdbDocumentTree {
             return 0;
         }
 
+        if(!$this->getNoeudRecapitulatif()->getTotalDontVciRecapitulatifVente($type)) {
+            return 0;
+        }
+
         $ratio = $this->getVolumeAcheteur($cvi, $type) / $this->getTotalVolume();
 
         return round($this->getTotalVci() * $ratio, 2);
