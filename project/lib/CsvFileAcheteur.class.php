@@ -121,9 +121,8 @@ class CsvFileAcheteur
       $cepage = self::normalizeProductLibelle($cepage);
       $cepage = preg_replace("/^0$/", "", $cepage);
       $cepage = preg_replace("/^Klevener/i", "Klevener de Heiligenstein ", $cepage);
-      $cepage = preg_replace("/Reb[eêéè]ches Blanc/i", "Rebêches", $cepage);
-      $cepage = preg_replace("/Reb[eêéè]ches Rouge/i", "Rebêches", $cepage);
-      $cepage = preg_replace("/Reb[eêéè]ches Rosé/i", "Rebêches", $cepage);
+      $cepage = preg_replace("/Reb[eêéè]ches Blanc/i", "Rebêches Blanc", $cepage);
+      $cepage = preg_replace("/Reb[eêéè]ches Rosé/i", "Rebêches Rosé", $cepage);
 
       if(preg_match("/(AOC ALSACE PINOT NOIR|AOC ALSACE PN ROUGE)/i", $appellation)) {
           $cepage = null;
