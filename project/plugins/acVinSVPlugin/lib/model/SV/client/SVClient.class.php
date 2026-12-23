@@ -212,6 +212,10 @@ class SVClient extends acCouchdbClient {
             $apporteur = EtablissementClient::getInstance()->findByCvi($line[CsvFileAcheteur::CSV_RECOLTANT_CVI]);
             $produit = CsvFileAcheteur::identifyProductCSV($line);
 
+            if(!$produit) {
+                throw new Exception("Produit non reconnu ".implode(';', $line));
+            }
+
             $denomination = $line[CsvFileAcheteur::CSV_DENOMINATION];
             if ($produit->hasLieuEditable()) {
                 $denomination = $line[CsvFileAcheteur::CSV_LIEU];
