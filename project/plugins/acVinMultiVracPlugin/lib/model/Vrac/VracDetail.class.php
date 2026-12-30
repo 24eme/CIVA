@@ -206,7 +206,7 @@ class VracDetail extends BaseVracDetail {
             return false;
         }
 
-        return preg_match("#/cepage_(PG|GW|RI)#", $this->getHash());
+        return preg_match("#/cepage_(PG|GW|RI|PN)#", $this->getHash());
     }
 
     public function updateProduit()
